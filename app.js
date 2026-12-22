@@ -168,8 +168,11 @@
       run: false,
       tot: S.cfg.f * 60,
       rem: S.cfg.f * 60,
+      totMs: S.cfg.f * 60 * 1000,
+      remMs: S.cfg.f * 60 * 1000,
       endAt: null,
       h: null,
+      raf: null,
       dm: false,
       wipeArmed: false
     };
@@ -347,73 +350,303 @@
       }, 2200);
     }
 
-    function renderTicks() {
-      var g = $('ticks');
-      if (S.dl === 'minimal') { g.innerHTML = ''; return; }
-      var ratio = U.tot > 0 ? (U.tot - U.rem) / U.tot : 0;
-      var litCount = Math.round(ratio * 60);
-      var html = '';
-      for (var i = 0; i < 60; i++) {
-        var major = i % 5 === 0;
-        var a = (i * 6 * Math.PI) / 180;
-        var r1 = major ? 120 : 124;
-        var r2 = 130;
-        var lit = i < litCount && ratio > 0;
-        html += '<line x1="' + (140 + r1 * Math.cos(a)).toFixed(1) +
-          '" y1="' + (140 + r1 * Math.sin(a)).toFixed(1) +
-          '" x2="' + (140 + r2 * Math.cos(a)).toFixed(1) +
-          '" y2="' + (140 + r2 * Math.sin(a)).toFixed(1) +
-          '" stroke="' + (lit ? 'var(--ac)' : 'currentColor') +
-          '" stroke-width="' + (major ? 1.8 : 1.1) +
-          '" stroke-linecap="round" opacity="' + (lit ? (major ? 0.9 : 0.65) : (major ? 0.26 : 0.12)) + '" />';
+    // Cached Dial DOM references (zero DOM queries inside 60/120fps rAF loop)
+    var D = {
+      stage: $('dial-stage'),
+      ring: $('ring'),
+      ringGlow: $('ring-glow'),
+      head: $('ring-head'),
+      sweep: $('sweep-group'),
+      haloOrbit: $('dial-halo-orbit'),
+      ripple: $('dial-ripple'),
+      ticksG: $('ticks'),
+      tval: $('tval'),
+      colon: $('d-colon'),
+      adj: $('adj'),
+      runMeta: $('run-meta'),
+      eta: $('eta-txt')
+    };
+
+    // Precision 60-Tick Watch Bezel (built once, updated incrementally with optical light-wave)
+    var TickBezel = {
+      els: [],
+      lastOp: [],
+      lastCol: [],
+      built: false,
+      ensure: function () {
+        if (this.built) return;
+        var ns = 'http://www.w3.org/2000/svg';
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < 60; i++) {
+          var major = i % 5 === 0;
+          var a = (i * 6 * Math.PI) / 180;
+          var r1 = major ? 120.5 : 124.5;
+          var r2 = major ? 131 : 130.5;
+          var ln = document.createElementNS(ns, 'line');
+          ln.setAttribute('x1', (140 + r1 * Math.cos(a)).toFixed(2));
+          ln.setAttribute('y1', (140 + r1 * Math.sin(a)).toFixed(2));
+          ln.setAttribute('x2', (140 + r2 * Math.cos(a)).toFixed(2));
+          ln.setAttribute('y2', (140 + r2 * Math.sin(a)).toFixed(2));
+          ln.setAttribute('stroke', 'currentColor');
+          ln.setAttribute('stroke-width', major ? '1.85' : '1.15');
+          ln.setAttribute('stroke-linecap', 'round');
+          ln.setAttribute('opacity', major ? '0.24' : '0.11');
+          frag.appendChild(ln);
+          this.els.push(ln);
+          this.lastOp.push(-1);
+          this.lastCol.push('');
+        }
+        D.ticksG.innerHTML = '';
+        D.ticksG.appendChild(frag);
+        this.built = true;
+      },
+      syncVisibility: function () {
+        this.ensure();
+        D.ticksG.style.display = S.dl === 'minimal' ? 'none' : '';
+      },
+      update: function (ratio, sweepDeg, isRunning, hasElapsed) {
+        if (S.dl === 'minimal') return;
+        this.ensure();
+        var progIdx = ratio * 60;
+        var sweepIdx = (((sweepDeg % 360) + 360) % 360) / 6;
+        var waveScale = isRunning ? 1 : (hasElapsed ? 0.34 : 0);
+
+        for (var i = 0; i < 60; i++) {
+          var major = i % 5 === 0;
+          var prog = ratio > 0 ? Math.max(0, Math.min(1, progIdx - i)) : 0;
+          var wave = 0;
+          if (waveScale > 0) {
+            var behind = (sweepIdx - i + 60) % 60;
+            var ahead = 60 - behind;
+            if (behind < 9.5) {
+              var t = 1 - behind / 9.5;
+              wave = t * t * Math.sqrt(t);
+            } else if (ahead < 1.6) {
+              var t2 = 1 - ahead / 1.6;
+              wave = t2 * t2 * 0.52;
+            }
+            wave *= waveScale;
+          }
+
+          var base = major ? 0.24 : 0.11;
+          var progTarget = major ? 0.70 : 0.44;
+          var waveTarget = major ? 0.98 : 0.86;
+          var op = base + (progTarget - base) * prog;
+          if (wave > 0) op = op + (waveTarget - op) * wave;
+
+          var col = wave > 0.36 ? 'var(--ac2)' : ((wave > 0.08 || prog > 0.25) ? 'var(--ac)' : 'currentColor');
+          var opKey = Math.round(op * 100);
+          var el = this.els[i];
+          if (this.lastOp[i] !== opKey) {
+            this.lastOp[i] = opKey;
+            el.setAttribute('opacity', (opKey / 100).toFixed(2));
+          }
+          if (this.lastCol[i] !== col) {
+            this.lastCol[i] = col;
+            el.setAttribute('stroke', col);
+          }
+        }
       }
-      g.innerHTML = html;
+    };
+
+    // SwiftUI .numericText-Inspired Rolling Digit Cylinders
+    var DigitClock = {
+      slots: {},
+      vals: {},
+      init: function () {
+        var self = this;
+        ['m0', 'm1', 'm2', 's1', 's2'].forEach(function (k) {
+          var el = D.tval.querySelector('[data-slot="' + k + '"]');
+          self.slots[k] = el;
+          self.vals[k] = el ? el.textContent.trim() : '';
+        });
+      },
+      setSlot: function (key, ch, dir) {
+        var slot = this.slots[key];
+        if (!slot) return;
+        var prevVal = this.vals[key];
+        if (prevVal === ch && slot.querySelector('.digit-cur')) return;
+        this.vals[key] = ch;
+
+        if (!dir || prevVal === '') {
+          slot.innerHTML = '<span class="digit-cur">' + ch + '</span>';
+          return;
+        }
+
+        // Remove any lingering outgoing digit before starting the new glide
+        var oldPrevs = slot.querySelectorAll('.digit-prev');
+        for (var i = 0; i < oldPrevs.length; i++) oldPrevs[i].remove();
+
+        var cur = slot.querySelector('.digit-cur');
+        if (cur) {
+          cur.className = 'digit-prev ' + (dir < 0 ? 'digit-out-down' : 'digit-out-up');
+          var doomed = cur;
+          var cleaned = false;
+          var cleanup = function () {
+            if (cleaned) return;
+            cleaned = true;
+            if (doomed.parentNode) doomed.parentNode.removeChild(doomed);
+          };
+          doomed.addEventListener('animationend', cleanup, { once: true });
+          setTimeout(cleanup, 380);
+        }
+
+        var next = document.createElement('span');
+        next.className = 'digit-cur ' + (dir < 0 ? 'digit-in-down' : 'digit-in-up');
+        next.textContent = ch;
+        slot.appendChild(next);
+      },
+      set: function (totalSec, dir) {
+        var mins = Math.floor(totalSec / 60);
+        var secs = totalSec % 60;
+        var mStr = String(mins).padStart(2, '0');
+        var sStr = String(secs).padStart(2, '0');
+        var tStr = mStr + ':' + sStr;
+
+        var hasHundreds = mins >= 100;
+        D.tval.setAttribute('aria-label', tStr);
+        D.tval.classList.toggle('is-compact', hasHundreds);
+        if (this.slots.m0) {
+          this.slots.m0.classList.toggle('hidden', !hasHundreds);
+          this.slots.m0.style.display = hasHundreds ? '' : 'none';
+        }
+
+        this.setSlot('m0', hasHundreds ? mStr[0] : '0', hasHundreds ? dir : 0);
+        this.setSlot('m1', hasHundreds ? mStr[1] : mStr[0], dir);
+        this.setSlot('m2', hasHundreds ? mStr[2] : mStr[1], dir);
+        this.setSlot('s1', sStr[0], dir);
+        this.setSlot('s2', sStr[1], dir);
+        return tStr;
+      }
+    };
+    DigitClock.init();
+
+    function renderTicks() {
+      TickBezel.syncVisibility();
+      renderDialFrame();
     }
 
     function modeMins(m) { return m === 'focus' ? S.cfg.f : (m === 'short' ? S.cfg.s : S.cfg.l); }
 
+    function formatEta(remMs) {
+      if (U.dm) return '10 秒快速体验中';
+      var end = new Date(Date.now() + Math.max(0, remMs));
+      var hh = String(end.getHours()).padStart(2, '0');
+      var mm = String(end.getMinutes()).padStart(2, '0');
+      return '预计 ' + hh + ':' + mm + ' 结束';
+    }
+
+    function triggerCompletionRipple() {
+      if (!D.ripple) return;
+      D.ripple.classList.remove('is-burst');
+      void D.ripple.offsetWidth;
+      D.ripple.classList.add('is-burst');
+    }
+
+    function renderDialFrame() {
+      var ratio = U.totMs > 0 ? Math.max(0, Math.min(1, (U.totMs - U.remMs) / U.totMs)) : 0;
+      var elapsedSec = Math.max(0, (U.totMs - U.remMs) / 1000);
+      var sweepDeg = ((elapsedSec % 60) / 60) * 360;
+      var hasElapsed = elapsedSec > 0.04;
+
+      var dashStr = DIAL_CIRC.toFixed(2);
+      var offStr = (DIAL_CIRC * (1 - ratio)).toFixed(3);
+      D.ring.style.strokeDasharray = dashStr;
+      D.ring.style.strokeDashoffset = offStr;
+      D.ringGlow.style.strokeDasharray = dashStr;
+      D.ringGlow.style.strokeDashoffset = offStr;
+      D.ringGlow.style.opacity = ratio > 0.0015 ? '' : '0';
+
+      var headOp = (ratio <= 0.0004 || ratio >= 0.9996) ? 0 : Math.min(1, ratio * 240);
+      D.head.style.opacity = headOp.toFixed(3);
+      D.head.style.transform = 'rotate(' + (ratio * 360).toFixed(3) + 'deg)';
+
+      var sweepOp = U.run ? 1 : (hasElapsed ? 0.36 : 0);
+      D.sweep.style.opacity = String(sweepOp);
+      D.sweep.style.transform = 'rotate(' + sweepDeg.toFixed(3) + 'deg)';
+
+      D.haloOrbit.style.transform = 'rotate(' + sweepDeg.toFixed(2) + 'deg)';
+
+      if (U.run) {
+        var frac = (U.remMs % 1000) / 1000;
+        var cop = 0.44 + 0.56 * (0.5 + 0.5 * Math.cos(frac * Math.PI * 2));
+        D.colon.style.opacity = cop.toFixed(3);
+      } else {
+        D.colon.style.opacity = '1';
+      }
+
+      TickBezel.update(ratio, sweepDeg, U.run, hasElapsed);
+    }
+
+    function renderSecondChange(dir) {
+      var tStr = DigitClock.set(U.rem, dir);
+      if (U.run) {
+        document.title = tStr + ' · ' + (U.md === 'focus' ? '专注中' : '休息中');
+        D.eta.textContent = formatEta(U.remMs);
+      }
+    }
+
     function stopT() {
+      if (U.run && U.endAt) {
+        U.remMs = Math.max(0, U.endAt - Date.now());
+        U.rem = Math.ceil(U.remMs / 1000);
+      }
       U.run = false;
       U.endAt = null;
       if (U.h) { clearInterval(U.h); U.h = null; }
+      if (U.raf) { cancelAnimationFrame(U.raf); U.raf = null; }
       AudioEngine.stop();
       Wake.release();
       document.title = '番茄专注 · Focus Studio';
     }
 
     function setMode(m) {
+      var prevRem = U.rem;
       stopT();
       U.md = m; U.dm = false;
       U.tot = modeMins(m) * 60; U.rem = U.tot;
-      renderTimer();
+      U.totMs = U.tot * 1000; U.remMs = U.totMs;
+      renderTimer(U.rem === prevRem ? 0 : (U.rem > prevRem ? 1 : -1));
     }
 
     function tickClock() {
       if (!U.run || !U.endAt) return;
-      var nextRem = Math.max(0, Math.ceil((U.endAt - Date.now()) / 1000));
-      if (nextRem !== U.rem) {
-        U.rem = nextRem;
-        if (U.rem <= 0) {
-          finishPhase(true);
-          return;
-        }
-        renderTimer();
+      U.remMs = Math.max(0, U.endAt - Date.now());
+      if (U.remMs <= 0) {
+        U.rem = 0;
+        finishPhase(true);
+        return;
       }
+      var nextRem = Math.ceil(U.remMs / 1000);
+      if (nextRem !== U.rem) {
+        var dir = nextRem < U.rem ? -1 : 1;
+        U.rem = nextRem;
+        renderSecondChange(dir);
+      }
+      renderDialFrame();
+    }
+
+    function rafLoop() {
+      if (!U.run || !U.endAt) { U.raf = null; return; }
+      tickClock();
+      if (U.run) U.raf = requestAnimationFrame(rafLoop);
     }
 
     function startT() {
       if (U.run) return;
       AudioEngine.ctx();
       U.run = true;
-      U.endAt = Date.now() + U.rem * 1000;
+      U.endAt = Date.now() + U.remMs;
       AudioEngine.sync();
       Wake.acquire();
-      U.h = setInterval(tickClock, 250);
-      renderTimer();
+      renderTimer(0);
+      U.h = setInterval(tickClock, 1000);
+      U.raf = requestAnimationFrame(rafLoop);
     }
 
     function finishPhase(natural) {
       stopT();
+      triggerCompletionRipple();
       AudioEngine.chime();
       if (U.md === 'focus') {
         var tk = S.td.find(function (x) { return x.id === S.aid; });
@@ -454,22 +687,16 @@
       else el.textContent = '静谧夜晚，沉淀今日成果。';
     }
 
-    function renderTimer() {
-      var tStr = String(Math.floor(U.rem / 60)).padStart(2, '0') + ':' + String(U.rem % 60).padStart(2, '0');
-      $('tval').textContent = tStr;
-      if (U.run) document.title = tStr + ' · ' + (U.md === 'focus' ? '专注中' : '休息中');
+    function renderTimer(digitDir) {
+      var tStr = DigitClock.set(U.rem, digitDir || 0);
+      if (U.run) {
+        document.title = tStr + ' · ' + (U.md === 'focus' ? '专注中' : '休息中');
+        D.eta.textContent = formatEta(U.remMs);
+      }
 
-      var ratio = U.tot > 0 ? (U.tot - U.rem) / U.tot : 0;
-      var r = $('ring');
-      r.style.strokeDasharray = DIAL_CIRC.toFixed(2);
-      r.style.strokeDashoffset = (DIAL_CIRC * (1 - ratio)).toFixed(2);
-
-      var head = $('ring-head');
-      head.style.opacity = ratio > 0.005 && ratio < 0.999 ? '1' : '0';
-      head.style.transform = 'rotate(' + (ratio * 360).toFixed(2) + 'deg)';
-
-      $('dial-stage').classList.toggle('is-running', U.run);
-      renderTicks();
+      D.stage.classList.toggle('is-running', U.run);
+      TickBezel.syncVisibility();
+      renderDialFrame();
 
       var lbl = {
         focus: U.run ? '专注进行中' : '准备专注',
@@ -482,10 +709,10 @@
 
       $('ip').classList.toggle('hidden', U.run);
       $('iu').classList.toggle('hidden', !U.run);
-      $('tbtn').textContent = U.run ? '暂停' : (U.rem < U.tot ? '继续' : (U.md === 'focus' ? '开始专注' : '开始休息'));
+      $('tbtn').textContent = U.run ? '暂停' : (U.remMs < U.totMs - 50 ? '继续' : (U.md === 'focus' ? '开始专注' : '开始休息'));
 
-      $('adj').style.opacity = U.run ? '0.28' : '1';
-      $('adj').style.pointerEvents = U.run ? 'none' : 'auto';
+      D.adj.classList.toggle('is-hidden', U.run);
+      D.runMeta.classList.toggle('is-hidden', !U.run);
 
       var mIdx = ['focus', 'short', 'long'].indexOf(U.md);
       moveThumb('mode-thumb', Math.max(0, mIdx), 3);
@@ -845,14 +1072,24 @@
     qa('.dtb').forEach(function (b) { b.addEventListener('click', function () { setDesktopTab(b.dataset.dt); }); });
     qa('.mdb').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.md); }); });
 
-    $('b-tog').addEventListener('click', function () { if (U.run) { stopT(); renderTimer(); } else startT(); });
+    $('b-tog').addEventListener('click', function () { if (U.run) { stopT(); renderTimer(0); } else startT(); });
     $('b-rst').addEventListener('click', function () { setMode(U.md); });
     $('b-fin').addEventListener('click', function () { finishPhase(false); });
     $('b-m5').addEventListener('click', function () {
-      if (!U.run) { U.dm = false; U.tot = Math.max(1, Math.round(U.tot / 60) - 5) * 60; U.rem = U.tot; renderTimer(); }
+      if (!U.run) {
+        U.dm = false;
+        U.tot = Math.max(1, Math.round(U.tot / 60) - 5) * 60;
+        U.rem = U.tot; U.totMs = U.tot * 1000; U.remMs = U.totMs;
+        renderTimer(-1);
+      }
     });
     $('b-p5').addEventListener('click', function () {
-      if (!U.run) { U.dm = false; U.tot = Math.min(120, Math.round(U.tot / 60) + 5) * 60; U.rem = U.tot; renderTimer(); }
+      if (!U.run) {
+        U.dm = false;
+        U.tot = Math.min(120, Math.round(U.tot / 60) + 5) * 60;
+        U.rem = U.tot; U.totMs = U.tot * 1000; U.remMs = U.totMs;
+        renderTimer(1);
+      }
     });
     $('b-pick').addEventListener('click', function () {
       if (window.innerWidth < 768) setMobileTab('todos'); else setDesktopTab('todos');
@@ -863,7 +1100,7 @@
     var sndNames = { off: '白噪音已关闭', rain: '白噪音：细雨', brown: '白噪音：暖棕噪', tick: '白噪音：轻滴答' };
     $('b-snd').addEventListener('click', function () {
       S.cfg.am = sndCycle[(sndCycle.indexOf(S.cfg.am) + 1) % 4];
-      save(); AudioEngine.sync(); renderTimer(); toast(sndNames[S.cfg.am]);
+      save(); AudioEngine.sync(); renderTimer(0); toast(sndNames[S.cfg.am]);
     });
 
     $('b-thm').addEventListener('click', function () { openModal('m-thm'); });
@@ -884,7 +1121,10 @@
         var parts = b.dataset.step.split(':'), k = parts[0], delta = Number(parts[1]), lim = BOUNDS[k];
         S.cfg[k] = Math.max(lim[0], Math.min(lim[1], S.cfg[k] + delta));
         save();
-        if (lim[2] && !U.run) { U.tot = modeMins(U.md) * 60; U.rem = U.tot; }
+        if (lim[2] && !U.run) {
+          U.tot = modeMins(U.md) * 60; U.rem = U.tot;
+          U.totMs = U.tot * 1000; U.remMs = U.totMs;
+        }
         renderSettingsModal();
         renderAll();
       });
@@ -905,11 +1145,12 @@
       save(); AudioEngine.vol();
     });
     qa('.sdb').forEach(function (b) {
-      b.addEventListener('click', function () { S.cfg.am = b.dataset.sd; save(); AudioEngine.sync(); renderSettingsModal(); renderTimer(); });
+      b.addEventListener('click', function () { S.cfg.am = b.dataset.sd; save(); AudioEngine.sync(); renderSettingsModal(); renderTimer(0); });
     });
 
     $('b-d10').addEventListener('click', function () {
-      closeModal('m-set'); stopT(); U.md = 'focus'; U.dm = true; U.tot = 10; U.rem = 10;
+      closeModal('m-set'); stopT(); U.md = 'focus'; U.dm = true;
+      U.tot = 10; U.rem = 10; U.totMs = 10000; U.remMs = 10000;
       if (window.innerWidth < 768) setMobileTab('timer');
       startT(); toast('已启动 10 秒快速体验');
     });
@@ -947,6 +1188,8 @@
           stopT();
           U.tot = modeMins(U.md) * 60;
           U.rem = U.tot;
+          U.totMs = U.tot * 1000;
+          U.remMs = U.totMs;
           applyTheme();
           renderAll();
           closeModal('m-set');
@@ -994,6 +1237,7 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') {
         tickClock();
+        if (U.run && !U.raf) U.raf = requestAnimationFrame(rafLoop);
         if (U.run && S.cfg.wl) Wake.acquire();
       }
     });

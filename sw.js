@@ -1,4 +1,4 @@
-const CACHE_NAME = 'focus-studio-pwa-v1';
+const CACHE_NAME = 'focus-studio-pwa-v2';
 const ASSETS = [
   './',
   './index.html',

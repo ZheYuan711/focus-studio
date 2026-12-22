@@ -196,7 +196,7 @@ button:focus-visible {
   transform: scale(0.95);
 }
 
-/* Precision Watch Dial & Atmospheric Studio Halo */
+/* Precision Horological Watch Dial & Atmospheric Studio Halo */
 .dial-stage {
   position: relative;
   display: flex;
@@ -207,14 +207,14 @@ button:focus-visible {
 
 .dial-halo {
   position: absolute;
-  inset: -14px;
+  inset: -16px;
   border-radius: 9999px;
   background: radial-gradient(circle, var(--ac) 0%, transparent 68%);
   opacity: var(--halo-op);
-  filter: blur(22px);
+  filter: blur(24px);
   z-index: 0;
   pointer-events: none;
-  transition: opacity 500ms ease, transform 600ms ease;
+  transition: opacity 520ms ease, transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dial-stage.is-running .dial-halo {
@@ -223,32 +223,230 @@ button:focus-visible {
 
 @keyframes breathHalo {
   0%, 100% { transform: scale(0.96); opacity: var(--halo-op); }
-  50% { transform: scale(1.06); opacity: calc(var(--halo-op) * 1.45); }
+  50% { transform: scale(1.07); opacity: calc(var(--halo-op) * 1.48); }
+}
+
+/* Directional Studio Light Sweep (Orbits silently with the 60s second hand) */
+.dial-halo-orbit {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--ac2) 38%, transparent) 0%, transparent 44%);
+  opacity: 0;
+  filter: blur(22px);
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 520ms ease;
+}
+
+.dial-stage.is-running .dial-halo-orbit {
+  opacity: 0.72;
+}
+
+#app[data-a="dark"] .dial-stage.is-running .dial-halo-orbit {
+  opacity: 0.95;
 }
 
 .dial-well {
   position: absolute;
   inset: 14px;
   border-radius: 9999px;
-  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--sf) 94%, var(--fg) 2%) 0%, color-mix(in srgb, var(--bg) 55%, var(--sf) 45%) 100%);
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--sf) 95%, var(--fg) 2%) 0%, color-mix(in srgb, var(--bg) 56%, var(--sf) 44%) 100%);
   border: 1px solid var(--bd2);
   box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.05), 0 1px 0 var(--rim);
   z-index: 0;
   pointer-events: none;
+  transition: box-shadow 420ms ease, border-color 420ms ease;
 }
 
 #app[data-a="dark"] .dial-well {
-  background: radial-gradient(circle at 50% 25%, #1E1E22 0%, #121214 100%);
-  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: radial-gradient(circle at 50% 24%, #1F1F24 0%, #111113 100%);
+  box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
+.dial-stage.is-running .dial-well {
+  border-color: color-mix(in srgb, var(--ac) 18%, var(--bd2));
+}
+
+/* Restrained Concentric Completion Ripple */
+.dial-ripple {
+  position: absolute;
+  inset: 14px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--ac);
+  opacity: 0;
+  transform: scale(0.92);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dial-ripple.is-burst {
+  animation: dialBurst 1100ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dialBurst {
+  0% { opacity: 0.72; transform: scale(0.94); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+
+/* Smooth spring transitions when idle/switching modes; direct 60/120fps rAF when running */
 .ring-arc {
-  transition: stroke-dashoffset 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: stroke-dashoffset 440ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.ring-glow {
+  opacity: 0.22;
+  transition: stroke-dashoffset 440ms cubic-bezier(0.32, 0.72, 0, 1), opacity 420ms ease;
+}
+
+#app[data-a="dark"] .ring-glow {
+  opacity: 0.42;
 }
 
 .ring-head {
-  transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms ease;
+  transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1), opacity 320ms ease;
   transform-origin: 140px 140px;
+}
+
+.sweep-group {
+  transition: transform 440ms cubic-bezier(0.32, 0.72, 0, 1), opacity 420ms ease;
+  transform-origin: 140px 140px;
+}
+
+.dial-stage.is-running .ring-arc,
+.dial-stage.is-running .ring-glow {
+  transition: opacity 420ms ease;
+}
+
+.dial-stage.is-running .ring-head,
+.dial-stage.is-running .sweep-group {
+  transition: opacity 420ms ease;
+  will-change: transform;
+}
+
+.head-aura {
+  opacity: 0;
+  transform-origin: 246px 140px;
+  transition: opacity 380ms ease;
+}
+
+.dial-stage.is-running .head-aura {
+  animation: headBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes headBreath {
+  0%, 100% { opacity: 0.14; transform: scale(0.88); }
+  50% { opacity: 0.36; transform: scale(1.22); }
+}
+
+/* SwiftUI .numericText-Inspired Rolling Digit Cylinders */
+.dial-digits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: -0.025em;
+}
+
+.dial-digits.is-compact {
+  font-size: 42px;
+}
+
+@media (min-width: 640px) {
+  .dial-digits.is-compact {
+    font-size: 46px;
+  }
+}
+
+.digit-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.61em;
+  height: 1.14em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+}
+
+.digit-slot.hidden {
+  display: none;
+}
+
+.digit-cur,
+.digit-prev {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+
+.digit-in-down {
+  animation: digitInDown 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.digit-out-down {
+  animation: digitOutDown 320ms cubic-bezier(0.32, 0, 0.67, 0) both;
+}
+
+.digit-in-up {
+  animation: digitInUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.digit-out-up {
+  animation: digitOutUp 320ms cubic-bezier(0.32, 0, 0.67, 0) both;
+}
+
+@keyframes digitInDown {
+  0%   { transform: translate3d(0, -48%, 0) scale(0.88); opacity: 0; filter: blur(2.2px); }
+  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+}
+
+@keyframes digitOutDown {
+  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+  100% { transform: translate3d(0, 48%, 0) scale(0.88); opacity: 0; filter: blur(2.2px); }
+}
+
+@keyframes digitInUp {
+  0%   { transform: translate3d(0, 48%, 0) scale(0.88); opacity: 0; filter: blur(2.2px); }
+  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+}
+
+@keyframes digitOutUp {
+  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; filter: blur(0); }
+  100% { transform: translate3d(0, -48%, 0) scale(0.88); opacity: 0; filter: blur(2.2px); }
+}
+
+.dial-colon {
+  display: inline-block;
+  width: 0.28em;
+  text-align: center;
+  transform: translateY(-0.055em);
+  will-change: opacity;
+  transition: opacity 220ms ease;
+}
+
+.dial-stage.is-running .dial-colon {
+  transition: none;
+}
+
+/* Sub-Dial Crossfade Layers (Quick Adjust ↔ Estimated Finish Time) */
+.dial-sublayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dial-sublayer.is-hidden {
+  opacity: 0;
+  transform: translateY(5px) scale(0.96);
+  pointer-events: none;
 }
 
 @keyframes livePulse {
@@ -258,6 +456,17 @@ button:focus-visible {
 
 .live-dot {
   animation: livePulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digit-in-down, .digit-out-down, .digit-in-up, .digit-out-up {
+    animation-duration: 1ms !important;
+  }
+  .dial-stage.is-running .dial-halo,
+  .dial-stage.is-running .head-aura,
+  .dial-ripple.is-burst {
+    animation: none !important;
+  }
 }
 
 /* Task Row */
