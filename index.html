@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>番茄专注 · Focus Studio</title>
+  <meta name="description" content="克制极简的 Apple 风格番茄钟、待办清单与专注统计看板" />
+  <meta name="theme-color" id="meta-theme-color" content="#F5F5F7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="番茄专注" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./tailwind.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="m-0 p-0">
+  <div id="app" data-t="system" data-a="light" class="min-h-screen w-full flex flex-col">
+
+    <!-- Frosted Global Navigation Bar -->
+    <header class="apple-nav sticky top-0 z-20">
+      <div class="max-w-[1040px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-[10px] btn-primary flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="7.5" />
+              <path d="M12 9.5v3.5l2.2 1.4" />
+              <path d="M9.5 2.5h5" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-baseline gap-2">
+              <h1 class="text-[15px] font-semibold tracking-tight leading-tight truncate">番茄专注</h1>
+              <span class="hidden sm:inline text-xs mu font-normal">Focus Studio</span>
+            </div>
+            <p id="h-sum" class="text-xs mu truncate leading-tight">准备就绪</p>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="b-snd" type="button" title="专注白噪音" class="h-9 px-3 rounded-full btn-pill flex items-center gap-1.5 text-xs font-medium">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+              <path id="snd-wave2" d="M18.8 5.5a9.5 9.5 0 0 1 0 13" opacity="0.4" />
+            </svg>
+            <span id="snd-l" class="hidden sm:inline">静音</span>
+          </button>
+
+          <button id="b-thm" type="button" title="外观与主题" class="h-9 px-3 rounded-full btn-pill flex items-center gap-2 text-xs font-medium">
+            <span id="thm-dot" class="w-3.5 h-3.5 rounded-full shrink-0" style="background: linear-gradient(135deg, var(--ac) 0%, var(--ac2) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28);"></span>
+            <span class="hidden sm:inline">外观</span>
+          </button>
+
+          <button id="b-set" type="button" title="专注设置" aria-label="专注设置" class="w-9 h-9 rounded-full btn-pill flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Sliding Segmented Nav (< md) -->
+      <div class="md:hidden px-4 pb-3">
+        <nav id="m-nav" class="seg-track grid-cols-3" aria-label="主视图切换">
+          <div id="m-thumb" class="seg-thumb"></div>
+          <button data-mt="timer" type="button" class="mtb seg-btn py-2 text-xs font-medium">专注</button>
+          <button data-mt="todos" type="button" class="mtb seg-btn py-2 text-xs font-medium flex items-center justify-center gap-1.5">
+            <span>待办</span>
+            <span id="mb" class="px-1.5 py-0.5 rounded-full text-xs leading-none tabular-nums" style="background: var(--as); color: var(--ac);">0</span>
+          </button>
+          <button data-mt="stats" type="button" class="mtb seg-btn py-2 text-xs font-medium">统计</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 w-full max-w-[1040px] mx-auto px-4 sm:px-6 py-4 sm:py-6">
+
+      <!-- Subtle Apple.com Editorial Strip (Desktop / Tablet) -->
+      <div class="hidden md:flex items-end justify-between gap-4 mb-5">
+        <div>
+          <p id="tdate" class="section-kicker mb-1"></p>
+          <h2 id="hero-headline" class="text-[26px] font-semibold tracking-tight leading-none" style="letter-spacing: -0.03em;">保持节奏，专注当下。</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="d-nav" class="seg-track grid-cols-2 w-52">
+            <div id="d-thumb" class="seg-thumb"></div>
+            <button data-dt="todos" type="button" class="dtb seg-btn py-2 text-xs font-medium flex items-center justify-center gap-1.5">
+              <span>待办清单</span>
+              <span id="db" class="px-1.5 py-0.5 rounded-full text-xs leading-none tabular-nums" style="background: var(--as); color: var(--ac);">0</span>
+            </button>
+            <button data-dt="stats" type="button" class="dtb seg-btn py-2 text-xs font-medium">统计看板</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+        <!-- LEFT COLUMN: FOCUS TIMEPIECE -->
+        <section id="p-timer" class="md:col-span-5 space-y-4">
+          <div class="apple-card rounded-[28px] p-5 sm:p-6 flex flex-col items-center">
+            <!-- Sliding Mode Segmented Control -->
+            <div id="mode-nav" class="w-full seg-track grid-cols-3 mb-5" role="tablist" aria-label="计时模式">
+              <div id="mode-thumb" class="seg-thumb"></div>
+              <button data-md="focus" type="button" role="tab" class="mdb seg-btn py-2 text-xs font-medium">专注</button>
+              <button data-md="short" type="button" role="tab" class="mdb seg-btn py-2 text-xs font-medium">短休</button>
+              <button data-md="long" type="button" role="tab" class="mdb seg-btn py-2 text-xs font-medium">长休</button>
+            </div>
+
+            <!-- Precision Watch Dial -->
+            <div id="dial-stage" class="dial-stage w-[248px] h-[248px] sm:w-[264px] sm:h-[264px] my-0.5 select-none">
+              <div class="dial-halo"></div>
+              <div class="dial-well"></div>
+              <svg class="relative z-10 w-full h-full -rotate-90" viewBox="0 0 280 280" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color: var(--ac);" />
+                    <stop offset="100%" style="stop-color: var(--ac2);" />
+                  </linearGradient>
+                  <filter id="head-glow" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="2.4" result="b" />
+                    <feMerge>
+                      <feMergeNode in="b" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <g id="ticks"></g>
+                <circle cx="140" cy="140" r="106" fill="none" stroke-width="7" style="stroke: var(--rk);" />
+                <circle id="ring" cx="140" cy="140" r="106" fill="none" stroke="url(#ring-grad)" stroke-width="7" stroke-linecap="round" class="ring-arc" style="stroke-dasharray: 666.02; stroke-dashoffset: 0;" />
+                <g id="ring-head" class="ring-head" style="opacity: 0;">
+                  <circle cx="246" cy="140" r="5" filter="url(#head-glow)" style="fill: var(--sf); stroke: var(--ac); stroke-width: 2.5;" />
+                </g>
+              </svg>
+
+              <!-- Center Optical Typography -->
+              <div class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center px-8">
+                <div class="flex items-center gap-1.5 mb-2">
+                  <span id="ldot" class="w-1.5 h-1.5 rounded-full hidden" style="background: var(--ac);"></span>
+                  <span id="plbl" class="text-xs font-medium tracking-wide mu">准备专注</span>
+                </div>
+                <div id="tval" class="display-num text-[52px] sm:text-[56px] font-semibold leading-none">25:00</div>
+                <div id="adj" class="flex items-center gap-2 mt-3.5 transition-opacity duration-200">
+                  <button id="b-m5" type="button" class="h-7 px-3 rounded-full text-xs font-medium btn-pill tabular-nums">−5 分</button>
+                  <button id="b-p5" type="button" class="h-7 px-3 rounded-full text-xs font-medium btn-pill tabular-nums">+5 分</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cycle Rhythm Dots -->
+            <div class="flex items-center gap-2.5 mt-3.5 mb-5" title="长休周期进度">
+              <div id="cdots" class="flex items-center gap-1.5"></div>
+              <span id="ctxt" class="text-xs tabular-nums mu">第 1 / 4 轮</span>
+            </div>
+
+            <!-- Controls -->
+            <div class="w-full flex items-center justify-center gap-3">
+              <button id="b-rst" type="button" title="重置计时" aria-label="重置计时" class="w-12 h-12 rounded-full btn-pill flex items-center justify-center shrink-0">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+              </button>
+
+              <button id="b-tog" type="button" class="flex-1 max-w-[216px] h-12 rounded-full btn-primary font-medium text-sm flex items-center justify-center gap-2">
+                <svg id="ip" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+                <svg id="iu" class="w-3.5 h-3.5 fill-current hidden" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" /><rect x="14" y="4" width="4" height="16" rx="1.2" /></svg>
+                <span id="tbtn">开始专注</span>
+              </button>
+
+              <button id="b-fin" type="button" title="完成当前阶段" aria-label="完成当前阶段" class="w-12 h-12 rounded-full btn-pill flex items-center justify-center shrink-0">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Bound Task Card -->
+          <div class="apple-card rounded-[22px] p-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="section-kicker">当前专注任务</span>
+              <button id="b-pick" type="button" class="text-xs font-medium hover:opacity-80 transition-opacity" style="color: var(--ac);">切换任务</button>
+            </div>
+            <div id="atask" class="flex items-center justify-between gap-3"></div>
+          </div>
+
+          <!-- Apple Activity-Style Daily Goal Ring Card -->
+          <div class="apple-card rounded-[22px] p-4 flex items-center gap-4">
+            <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+                <circle cx="28" cy="28" r="22" fill="none" stroke-width="5" style="stroke: var(--rk);" />
+                <circle id="goal-ring" cx="28" cy="28" r="22" fill="none" stroke-width="5" stroke-linecap="round" class="ring-arc" style="stroke: var(--ac); stroke-dasharray: 138.23; stroke-dashoffset: 138.23;" />
+              </svg>
+              <span id="goal-pct" class="absolute text-xs font-semibold tabular-nums">0%</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-sm font-semibold">今日专注目标</span>
+                <span id="gtxt" class="text-xs font-semibold tabular-nums" style="color: var(--ac);">0 / 6 番茄</span>
+              </div>
+              <p id="g-caption" class="text-xs mu mt-1 truncate">开启今天的第一轮专注</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: TODOS & STATS -->
+        <section id="p-right" class="md:col-span-7 space-y-4">
+
+          <!-- TODOS WORKSPACE -->
+          <div id="v-todos" class="space-y-4">
+            <form id="tform" class="apple-card rounded-[24px] p-4 sm:p-5 space-y-3.5">
+              <div class="flex items-center gap-2.5">
+                <input id="tinp" type="text" maxlength="80" placeholder="写下接下来要专注完成的事..." class="apple-input flex-1 min-w-0 h-11 px-4 rounded-2xl text-sm outline-none" />
+                <button type="submit" class="h-11 px-5 rounded-2xl btn-primary text-xs font-medium shrink-0">添加</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                <div id="tpick" class="flex items-center gap-1.5 flex-wrap"></div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="mu">预计</span>
+                  <div class="inline-flex items-center rounded-full p-0.5 apple-subsurface">
+                    <button type="button" data-e="1" class="eb w-7 h-6 rounded-full text-xs font-medium tabular-nums transition-colors">1</button>
+                    <button type="button" data-e="2" class="eb w-7 h-6 rounded-full text-xs font-medium tabular-nums transition-colors">2</button>
+                    <button type="button" data-e="3" class="eb w-7 h-6 rounded-full text-xs font-medium tabular-nums transition-colors">3</button>
+                    <button type="button" data-e="4" class="eb w-7 h-6 rounded-full text-xs font-medium tabular-nums transition-colors">4</button>
+                  </div>
+                  <span class="mu">番茄</span>
+                </div>
+              </div>
+            </form>
+
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <div class="flex items-center gap-1.5">
+                <button data-f="all" type="button" class="fb px-3.5 py-1.5 rounded-full text-xs font-medium transition-all">全部</button>
+                <button data-f="active" type="button" class="fb px-3.5 py-1.5 rounded-full text-xs font-medium transition-all">进行中</button>
+                <button data-f="done" type="button" class="fb px-3.5 py-1.5 rounded-full text-xs font-medium transition-all">已完成</button>
+              </div>
+              <button id="b-clr" type="button" class="text-xs px-2.5 py-1 rounded-full mu hover:opacity-80 transition-opacity">清除已完成</button>
+            </div>
+
+            <div id="tlist" class="space-y-3"></div>
+          </div>
+
+          <!-- ANALYTICS DASHBOARD -->
+          <div id="v-stats" class="space-y-4 hidden">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="apple-card rounded-[22px] p-4">
+                <div class="section-kicker mb-1.5">今日番茄</div>
+                <div id="kp" class="kpi-num text-[28px] font-semibold leading-none">0</div>
+                <div id="kg" class="text-xs mu mt-2 tabular-nums">目标 6 个</div>
+              </div>
+              <div class="apple-card rounded-[22px] p-4">
+                <div class="section-kicker mb-1.5">今日专注</div>
+                <div id="km" class="kpi-num text-[28px] font-semibold leading-none">0m</div>
+                <div id="kw" class="text-xs mu mt-2 tabular-nums">近7天 0h</div>
+              </div>
+              <div class="apple-card rounded-[22px] p-4">
+                <div class="section-kicker mb-1.5">待办完成率</div>
+                <div id="kr" class="kpi-num text-[28px] font-semibold leading-none">0%</div>
+                <div id="kc" class="text-xs mu mt-2 tabular-nums">0 / 0 项</div>
+              </div>
+              <div class="apple-card rounded-[22px] p-4">
+                <div class="section-kicker mb-1.5">连续专注</div>
+                <div id="ks" class="kpi-num text-[28px] font-semibold leading-none">0天</div>
+                <div id="kt" class="text-xs mu mt-2 tabular-nums">累计 0 番茄</div>
+              </div>
+            </div>
+
+            <div class="apple-card rounded-[24px] p-5">
+              <div class="flex items-center justify-between gap-3 mb-1.5">
+                <div class="section-kicker">近 7 天专注趋势</div>
+                <div id="unit-nav" class="seg-track grid-cols-2 w-28 shrink-0">
+                  <div id="unit-thumb" class="seg-thumb"></div>
+                  <button id="um" type="button" class="seg-btn py-1 text-xs font-medium">分钟</button>
+                  <button id="up" type="button" class="seg-btn py-1 text-xs font-medium">番茄</button>
+                </div>
+              </div>
+              <p id="bdet" class="text-sm font-semibold mb-3.5 tabular-nums">今天 · 0 分钟</p>
+              <div id="wchart" class="w-full overflow-x-auto"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="apple-card rounded-[24px] p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="text-sm font-semibold">分类专注分布</h3>
+                  <span id="cat-total" class="text-xs mu tabular-nums">0 分钟</span>
+                </div>
+                <div id="cbar" class="w-full h-3 rounded-full overflow-hidden flex gap-1 mb-4" style="background: var(--rk);"></div>
+                <div id="cleg" class="space-y-2.5 text-xs"></div>
+              </div>
+
+              <div class="apple-card rounded-[24px] p-5">
+                <div class="flex items-center justify-between gap-2 mb-3.5">
+                  <h3 class="text-sm font-semibold">近 28 天节律</h3>
+                  <span id="hdet" class="text-xs tabular-nums truncate mu">轻点方格查看</span>
+                </div>
+                <div id="hgrid" class="grid grid-cols-7 gap-1.5"></div>
+                <div class="flex items-center justify-end gap-1.5 mt-3.5 text-xs mu">
+                  <span>少</span>
+                  <span class="w-3 h-3 rounded-[4px]" style="background: var(--rk);"></span>
+                  <span class="w-3 h-3 rounded-[4px]" style="background: color-mix(in srgb, var(--ac) 32%, transparent);"></span>
+                  <span class="w-3 h-3 rounded-[4px]" style="background: color-mix(in srgb, var(--ac) 64%, transparent);"></span>
+                  <span class="w-3 h-3 rounded-[4px]" style="background: var(--ac);"></span>
+                  <span>多</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="apple-card rounded-[24px] p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <h3 class="text-sm font-semibold">近期专注时间线</h3>
+                <span id="lcnt" class="text-xs tabular-nums mu">0 条</span>
+              </div>
+              <div id="slog" class="space-y-1 text-xs"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Floating Apple-Style Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-medium shadow-xl pointer-events-none opacity-0 transition-all duration-250 translate-y-2" style="background: var(--fg); color: var(--bg);"></div>
+
+    <!-- THEME STUDIO SHEET -->
+    <div id="m-thm" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-label="外观与主题">
+      <div class="modal-sheet apple-card w-full sm:max-w-[440px] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 space-y-5 max-h-[86vh] overflow-y-auto">
+        <div class="sm:hidden w-9 h-1 rounded-full mx-auto -mt-1 mb-1" style="background: var(--rk);"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight">外观与主题</h2>
+            <p class="text-xs mu mt-0.5">六款克制硬件质感，实时切换并自动记忆</p>
+          </div>
+          <button data-cl="m-thm" type="button" aria-label="关闭" class="w-8 h-8 rounded-full btn-pill flex items-center justify-center text-xs">✕</button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="section-kicker">材质风格</div>
+          <div id="tgrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <div id="abox" class="space-y-2.5">
+          <div class="section-kicker">外观明暗</div>
+          <div id="ap-nav" class="seg-track grid-cols-3">
+            <div id="ap-thumb" class="seg-thumb"></div>
+            <button data-am="auto" type="button" class="ab seg-btn py-2 text-xs font-medium">跟随系统</button>
+            <button data-am="light" type="button" class="ab seg-btn py-2 text-xs font-medium">浅色</button>
+            <button data-am="dark" type="button" class="ab seg-btn py-2 text-xs font-medium">深色</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="section-kicker">强调色</span>
+            <button id="b-ra" type="button" class="text-xs font-medium" style="color: var(--ac);">恢复主题默认</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div id="sw" class="flex flex-wrap items-center gap-2"></div>
+            <label class="h-8 px-3 rounded-full btn-pill flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+              <input id="ainp" type="color" value="#0071E3" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer" />
+              <span>自选</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="section-kicker">表盘风格</div>
+          <div id="dl-nav" class="seg-track grid-cols-2">
+            <div id="dl-thumb" class="seg-thumb"></div>
+            <button data-dl="ticks" type="button" class="dlb seg-btn py-2 text-xs font-medium">精密刻度</button>
+            <button data-dl="minimal" type="button" class="dlb seg-btn py-2 text-xs font-medium">极简光环</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOCUS SETTINGS SHEET -->
+    <div id="m-set" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-label="专注设置">
+      <div class="modal-sheet apple-card w-full sm:max-w-[440px] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 space-y-5 max-h-[86vh] overflow-y-auto">
+        <div class="sm:hidden w-9 h-1 rounded-full mx-auto -mt-1 mb-1" style="background: var(--rk);"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold tracking-tight">专注设置</h2>
+            <p class="text-xs mu mt-0.5">节律、白噪音、防息屏与数据备份</p>
+          </div>
+          <button data-cl="m-set" type="button" aria-label="关闭" class="w-8 h-8 rounded-full btn-pill flex items-center justify-center text-xs">✕</button>
+        </div>
+
+        <!-- Tactile Steppers -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="section-kicker">时长与目标</span>
+            <button id="b-d10" type="button" class="text-xs px-3 py-1 rounded-full font-medium transition-opacity hover:opacity-85" style="background: var(--as); color: var(--ac);">⚡ 10秒快速体验</button>
+          </div>
+          <div class="apple-subsurface rounded-2xl divide-y" style="border: 1px solid var(--bd2);">
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--bd2);">
+              <span class="text-sm">专注时长（分钟）</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-step="f:-5" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">−</button>
+                <span id="vf" class="w-8 text-center text-sm font-semibold tabular-nums">25</span>
+                <button type="button" data-step="f:5" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--bd2);">
+              <span class="text-sm">短休时长（分钟）</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-step="s:-1" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">−</button>
+                <span id="vs" class="w-8 text-center text-sm font-semibold tabular-nums">5</span>
+                <button type="button" data-step="s:1" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--bd2);">
+              <span class="text-sm">长休时长（分钟）</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-step="l:-5" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">−</button>
+                <span id="vl" class="w-8 text-center text-sm font-semibold tabular-nums">15</span>
+                <button type="button" data-step="l:5" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--bd2);">
+              <span class="text-sm">长休周期（轮）</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-step="i:-1" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">−</button>
+                <span id="vi" class="w-8 text-center text-sm font-semibold tabular-nums">4</span>
+                <button type="button" data-step="i:1" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="px-3.5 py-2.5 flex items-center justify-between gap-2" style="border-color: var(--bd2);">
+              <span class="text-sm">每日番茄目标</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-step="g:-1" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">−</button>
+                <span id="vg" class="w-8 text-center text-sm font-semibold tabular-nums">6</span>
+                <button type="button" data-step="g:1" class="w-7 h-7 rounded-full btn-pill text-sm leading-none flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ambient Sound -->
+        <div class="space-y-2.5">
+          <div class="section-kicker">离线白噪音</div>
+          <div class="grid grid-cols-4 gap-1.5 text-xs">
+            <button data-sd="off" type="button" class="sdb py-2 rounded-xl font-medium transition-all">静音</button>
+            <button data-sd="rain" type="button" class="sdb py-2 rounded-xl font-medium transition-all">细雨</button>
+            <button data-sd="brown" type="button" class="sdb py-2 rounded-xl font-medium transition-all">暖棕噪</button>
+            <button data-sd="tick" type="button" class="sdb py-2 rounded-xl font-medium transition-all">轻滴答</button>
+          </div>
+          <div class="flex items-center gap-3 pt-1">
+            <span class="text-xs shrink-0 mu">音量</span>
+            <input id="cv" type="range" min="0" max="100" value="40" class="apple-range flex-1" />
+            <span id="cvt" class="text-xs tabular-nums w-9 text-right mu">40%</span>
+          </div>
+        </div>
+
+        <!-- iOS Switches (incl. Wake Lock for iPad desk stand mode) -->
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div>计时期间保持屏幕常亮</div>
+              <div class="text-xs mu">适合将 iPad 立在桌面当专注时钟</div>
+            </div>
+            <button id="sw-wake" type="button" role="switch" aria-checked="true" class="ios-switch"><span class="ios-switch-knob"></span></button>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span>阶段结束播放轻提示音</span>
+            <button id="sw-chime" type="button" role="switch" aria-checked="true" class="ios-switch"><span class="ios-switch-knob"></span></button>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <span>自动衔接到下一阶段</span>
+            <button id="sw-auto" type="button" role="switch" aria-checked="false" class="ios-switch"><span class="ios-switch-knob"></span></button>
+          </div>
+        </div>
+
+        <!-- Data Backup Export & Import -->
+        <div class="space-y-2.5">
+          <div class="section-kicker">本地数据备份（JSON）</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="b-exp" type="button" class="h-9 rounded-xl btn-pill text-xs font-medium">导出备份</button>
+            <button id="b-imp" type="button" class="h-9 rounded-xl btn-pill text-xs font-medium">导入恢复</button>
+            <input id="imp-file" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--bd2);">
+          <button id="b-wipe" type="button" class="text-xs mu hover:opacity-80 transition-opacity">清空示例与历史数据</button>
+          <button data-cl="m-set" type="button" class="px-5 py-2 rounded-full btn-primary text-xs font-medium">完成</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

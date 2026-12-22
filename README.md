@@ -1,2 +1,18 @@
-# focus-studio
-Focus Studio — Apple-inspired minimalist Pomodoro timer, Todo workspace, and Focus analytics PWA for iPad &amp; mobile
+# 番茄专注 · Focus Studio
+
+克制极简的 Apple 风格番茄钟、待办清单与专注统计看板，专为 iPad、iPhone、Android 与桌面端打造的**离线可用 PWA 应用**。
+
+## 特性一览
+
+- **Apple 硬件质感主题**：支持跟随系统、银白铝金、原色钛金、山林松青、星光暖金、深空黑曜 6 套深浅双模式外观与自定义强调色。
+- **精密计时表盘**：60 格渐亮表盘刻度、柔和呼吸光晕、发光端点头、防休眠时间校准（切后台/锁屏也能保持准确倒计时）。
+- **离线白噪音与提示音**：纯 Web Audio API 本地合成细雨、暖棕噪、轻滴答与结束和弦，断网可用。
+- **待办与多维统计**：任务番茄进度绑定、Activity 圆环日目标、Screen Time 风格 7 天日均趋势图、分类占比与 28 天热力图。
+- **iPad 原生级体验**：支持全屏 PWA、屏幕防息屏常亮（Wake Lock）、飞行模式离线运行与 JSON 数据导出/导入备份。
+
+## 在 iPad 上安装为桌面 App
+
+1. 用 iPad 的 **Safari** 打开部署后的 GitHub Pages 网址：`https://zheyuan711.github.io/focus-studio/`
+2. 点击顶部工具栏的 **「分享」** 按钮（带向上箭头的方框）。
+3. 向下滑动并选择 **「添加到主屏幕」**，点击右上角 **「添加」**。
+4. 回到主屏幕即可像原生 App 一样全屏秒开、支持分屏（Split View），断网也能照常使用。
