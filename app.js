@@ -632,7 +632,24 @@
       if (U.run) U.raf = requestAnimationFrame(rafLoop);
     }
 
-    function startT() {
+    function runShortcut(seconds) {
+      var name = String(S.cfg.scn || '').trim() || '番茄专注提醒';
+      var sec = Math.max(1, Math.round(seconds));
+      var url = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name) + '&input=text&text=' + sec;
+      try {
+        var a = document.createElement('a');
+        a.href = url;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast('已唤起快捷指令「' + name + '」（' + sec + ' 秒）');
+      } catch (e) {
+        toast('无法唤起快捷指令，请确认已在 iPad 安装');
+      }
+    }
+
+    function startT(fromUser) {
       if (U.run) return;
       AudioEngine.ctx();
       U.run = true;
@@ -642,6 +659,9 @@
       renderTimer(0);
       U.h = setInterval(tickClock, 1000);
       U.raf = requestAnimationFrame(rafLoop);
+      if (fromUser && S.cfg.sc && S.cfg.sca) {
+        setTimeout(function () { if (U.run) runShortcut(U.remMs / 1000); }, 120);
+      }
     }
 
     function finishPhase(natural) {
@@ -667,12 +687,12 @@
         if (toLong) { U.cy = 1; setMode('long'); }
         else { U.cy += 1; setMode('short'); }
         renderAll();
-        if (natural && S.cfg.au) startT();
+        if (natural && S.cfg.au) startT(false);
       } else {
         toast('休息结束，继续下一轮专注');
         setMode('focus');
         renderAll();
-        if (natural && S.cfg.au) startT();
+        if (natural && S.cfg.au) startT(false);
       }
     }
 
@@ -713,6 +733,8 @@
 
       D.adj.classList.toggle('is-hidden', U.run);
       D.runMeta.classList.toggle('is-hidden', !U.run);
+      var scWrap = $('sc-sync-wrap');
+      if (scWrap) scWrap.classList.toggle('hidden', !(S.cfg.sc && U.run));
 
       var mIdx = ['focus', 'short', 'long'].indexOf(U.md);
       moveThumb('mode-thumb', Math.max(0, mIdx), 3);
@@ -1047,6 +1069,10 @@
       $('sw-wake').setAttribute('aria-checked', String(!!S.cfg.wl));
       $('sw-chime').setAttribute('aria-checked', String(!!S.cfg.ch));
       $('sw-auto').setAttribute('aria-checked', String(!!S.cfg.au));
+      $('sw-sc').setAttribute('aria-checked', String(!!S.cfg.sc));
+      $('sw-sc-auto').setAttribute('aria-checked', String(!!S.cfg.sca));
+      $('sc-box').classList.toggle('hidden', !S.cfg.sc);
+      if (document.activeElement !== $('sc-name')) $('sc-name').value = S.cfg.scn || '番茄专注提醒';
       $('cv').value = S.cfg.v;
       $('cvt').textContent = S.cfg.v + '%';
       qa('.sdb').forEach(function (b) {
@@ -1072,7 +1098,7 @@
     qa('.dtb').forEach(function (b) { b.addEventListener('click', function () { setDesktopTab(b.dataset.dt); }); });
     qa('.mdb').forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.md); }); });
 
-    $('b-tog').addEventListener('click', function () { if (U.run) { stopT(); renderTimer(0); } else startT(); });
+    $('b-tog').addEventListener('click', function () { if (U.run) { stopT(); renderTimer(0); } else startT(true); });
     $('b-rst').addEventListener('click', function () { setMode(U.md); });
     $('b-fin').addEventListener('click', function () { finishPhase(false); });
     $('b-m5').addEventListener('click', function () {
@@ -1139,6 +1165,32 @@
     });
     $('sw-chime').addEventListener('click', function () { S.cfg.ch = !S.cfg.ch; save(); renderSettingsModal(); });
     $('sw-auto').addEventListener('click', function () { S.cfg.au = !S.cfg.au; save(); renderSettingsModal(); });
+    $('sw-sc').addEventListener('click', function () {
+      S.cfg.sc = !S.cfg.sc;
+      save();
+      renderSettingsModal();
+      renderTimer(0);
+      toast(S.cfg.sc ? '已开启快捷指令后台提醒' : '已关闭快捷指令联动');
+    });
+    $('sw-sc-auto').addEventListener('click', function () {
+      S.cfg.sca = !S.cfg.sca;
+      save();
+      renderSettingsModal();
+      toast(S.cfg.sca ? '开始计时时将自动同步提醒' : '已改为手动点击按钮同步');
+    });
+    $('sc-name').addEventListener('input', function (e) {
+      S.cfg.scn = e.target.value;
+      save();
+    });
+    $('b-sc-test').addEventListener('click', function () { runShortcut(60); });
+    $('b-sc-guide').addEventListener('click', function () {
+      var g = $('sc-guide');
+      var hidden = g.classList.toggle('hidden');
+      $('b-sc-guide').textContent = hidden ? '查看搭建步骤' : '收起搭建步骤';
+    });
+    $('b-sc-sync').addEventListener('click', function () {
+      if (U.run) runShortcut(U.remMs / 1000);
+    });
     $('cv').addEventListener('input', function (e) {
       S.cfg.v = Number(e.target.value);
       $('cvt').textContent = S.cfg.v + '%';
@@ -1152,7 +1204,7 @@
       closeModal('m-set'); stopT(); U.md = 'focus'; U.dm = true;
       U.tot = 10; U.rem = 10; U.totMs = 10000; U.remMs = 10000;
       if (window.innerWidth < 768) setMobileTab('timer');
-      startT(); toast('已启动 10 秒快速体验');
+      startT(false); toast('已启动 10 秒快速体验');
     });
 
     // JSON Backup Export & Import
